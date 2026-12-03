@@ -8,6 +8,13 @@
       "when": 1795761708320,
       "tag": "0000_create_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796274523178,
+      "tag": "0001_add_pillars_and_tasks",
+      "breakpoints": true
     }
   ]
 }
