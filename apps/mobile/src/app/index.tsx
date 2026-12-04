@@ -1,26 +1,25 @@
 import { useEffect, useState } from "react";
 import { Text, View, StyleSheet } from "react-native";
-import { GoalSchema, type Goal } from "@harada-goal-tracker/shared";
+import { GoalSchema, type Goal, PillarSchema, type Pillar, TodaySchema, type Today } from "@harada-goal-tracker/shared";
 
 export default function Index() {
-  const [goal, setGoal] = useState<Goal | null>(null);
+  const [today, setToday] = useState<Today | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch goals from the API when the component mounts
   useEffect(() => {
     const fetchGoals = async () => {
       try {
-        console.log("Fetching goals from API...");
-        const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/goal`);
+        console.log("Fetching today's data from API...");
+        const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/today`);
         console.log("Response received:", response);
         if (!response.ok) {
           throw new Error("Network response was not ok");
         }
-        const data = GoalSchema.parse(await response.json());
-        console.log("Parsed goal data:", data);
+        const data = TodaySchema.parse(await response.json());
+        console.log("Parsed today data:", data);
 
-        setGoal(data);
+        setToday(data);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Something went wrong";
         setError(message);
@@ -32,6 +31,7 @@ export default function Index() {
     fetchGoals();
   }, []);
   
+
   if (loading) {
     return (
       <View style={styles.container}>
@@ -42,7 +42,8 @@ export default function Index() {
 
   return (
     <View style={styles.container}>
-      <Text>{goal?.title || "No goal found"}</Text>
+      <Text>{today?.goal.title || "No goal found"}</Text>
+      <Text>{today?.pillars.map((p) => p.title).join(", ") || "No pillars found"}</Text>
     </View>
   );
 }
