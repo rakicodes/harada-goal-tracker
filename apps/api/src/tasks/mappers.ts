@@ -15,6 +15,6 @@ export  function toAction(task: Pick<TaskRow, 'id' | 'title' | 'scheduledFor' | 
         scheduledFor: task.scheduledFor,
         dueDate: task.dueDate,
         completedAt: task.completedAt?.toISOString() ?? null,
-        carriedOver: task.scheduledFor < today,
+        carriedOver: task.completedAt === null && task.scheduledFor < today,
     };
 }
