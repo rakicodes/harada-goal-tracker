@@ -38,6 +38,10 @@ async function main() {
                 .returning();
         }
 
+        if (!goal) {
+            throw new Error("Failed to create or retrieve goal");
+        }
+
         await tx
         .insert(pillars)
         .values(pillarTitles.map((title, index) => ({
@@ -90,6 +94,11 @@ async function main() {
                         scheduledFor: s.scheduledFor,
                     })
                     .returning();
+
+                if (!task) {
+                    throw new Error("Failed to create task");
+                }
+                
                 await tx
                     .insert(taskPillars)
                     .values({

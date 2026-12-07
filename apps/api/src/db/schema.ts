@@ -60,3 +60,5 @@ export const taskPillars = pgTable(
     index("task_pillars_pillar_idx").on(t.pillarId),
   ]
 );
+
+export type TaskRow = typeof tasks.$inferSelect;

@@ -1,9 +1,11 @@
 import "dotenv/config";
 import express from "express";
 import { db } from "./db/index.js";
-import { goals, pillars } from "./db/schema.js";
-import { eq } from "drizzle-orm";
-import type { Goal, Pillar } from "@harada-goal-tracker/shared";
+import { goals, pillars, taskPillars, tasks } from "./db/schema.js";
+import { eq, or, and, lt, sql, isNull } from "drizzle-orm";
+import type { Goal, Pillar, Today } from "@harada-goal-tracker/shared";
+import { todayIn } from "./lib/dates.js";
+import { toAction } from "./tasks/mappers.js";
 
 const devUserId = process.env.DEV_USER_ID;
 
@@ -66,6 +68,7 @@ app.get("/pillars", async(req, res) => {
 
 app.get("/today", async(req, res) => {
     try {
+        const todayDate = todayIn(process.env.TIMEZONE || "UTC", new Date());
         const [goal] = await db
             .select()
             .from(goals)
@@ -77,27 +80,71 @@ app.get("/today", async(req, res) => {
         }
 
         const pillarsData = await db
-            .select()
+            .select({
+                id: pillars.id,
+                title: pillars.title,
+                position: pillars.position,
+                total: sql<number>`count(${tasks.id}) filter (
+                            where ${tasks.kind} = 'action' and ${tasks.archivedAt} is null
+                            )`.mapWith(Number),
+                completed: sql<number>`count(${tasks.id}) filter (
+                            where ${tasks.kind} = 'action' and ${tasks.archivedAt} is null and ${tasks.completedAt} is not null
+                            )`.mapWith(Number),
+            })
             .from(pillars)
-            .where(eq(pillars.goalId, goal.id));
+            .innerJoin(taskPillars, eq(pillars.id, taskPillars.pillarId))
+            .innerJoin(tasks, eq(taskPillars.taskId, tasks.id))
+            .where(eq(pillars.goalId, goal.id))
+            .groupBy(pillars.id)
+            .orderBy(pillars.position); 
 
         if (!pillarsData || pillarsData.length === 0) {
             throw new Error("Pillar not found");
         }
 
-        const body: { goal: Goal; pillars: Pillar[] } = {
+        const todayActions = await db
+            .select({
+                id: tasks.id,
+                title: tasks.title,
+                pillarIds: sql<string[]>`array_agg(${taskPillars.pillarId})`,
+                scheduledFor: tasks.scheduledFor,
+                dueDate: tasks.dueDate,
+                completedAt: tasks.completedAt,
+            })
+            .from(tasks)
+            .innerJoin(taskPillars, eq(tasks.id, taskPillars.taskId))
+            .where(and(
+                eq(tasks.userId, devUserId),
+                eq(tasks.kind, "action"),
+                or(
+                    eq(tasks.scheduledFor, todayDate),
+                    and(
+                        isNull(tasks.completedAt),
+                        lt(tasks.scheduledFor, todayDate)
+                    )
+                )
+                
+            ))
+            .groupBy(tasks.id);
+
+
+        const body: Today = {
             goal: {
                 id: goal.id,
                 userId: goal.userId,
                 title: goal.title,
                 createdAt: goal.createdAt.toISOString(),
             },
-            pillars: pillarsData.map((pillar) => ({
-                id: pillar.id,
-                goalId: pillar.goalId,
-                title: pillar.title,
-                position: pillar.position,
+            pillars: pillarsData.map((item) => ({
+                id: item.id,
+                title: item.title,
+                position: item.position,
+                completedTasks: Number(item.completed),
+                total: Number(item.total),
             })),
+            actions: todayActions.map((action) => (
+                toAction(action, action.pillarIds, todayDate)
+            )),
         };
 
         res.json(body);
