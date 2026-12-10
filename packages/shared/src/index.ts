@@ -42,6 +42,7 @@ export const ActionSchema = TaskBaseSchema.extend({
 export type Action = z.infer<typeof ActionSchema>;
 
 export const TodaySchema = z.object({
+    date: z.string(),
     goal: GoalSchema,
     pillars: z.array(PillarSummarySchema),
     actions: z.array(ActionSchema),

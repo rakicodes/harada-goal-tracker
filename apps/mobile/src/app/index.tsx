@@ -36,7 +36,7 @@ export default function Index() {
 
   return (
     <Screen>
-        <TodayHeader date={""} goalTitle={data?.goal ? data.goal.title : "No Goal Found"}/>
+        <TodayHeader date={data.date} goalTitle={data.goal ? data.goal.title : "No Goal Found"}/>
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}

@@ -29,6 +29,7 @@ TodayRouter.get("/", async (_req, res) => {
         }
 
         const body: Today = {
+            date: todayIn(TIMEZONE),
             goal: {
                 ...goal,
                 createdAt: goal.createdAt.toISOString(),
